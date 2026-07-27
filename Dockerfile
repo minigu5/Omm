@@ -9,7 +9,7 @@ WORKDIR /workspace
 COPY . .
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git \
+    && apt-get install -y --no-install-recommends git openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python -m pip install --no-cache-dir -e ".[dev]" -r requirements-train.txt
