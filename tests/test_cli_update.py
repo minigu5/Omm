@@ -485,6 +485,8 @@ def test_git_update_src_fetches_then_resets(monkeypatch, tmp_path):
 
     assert result.returncode == 0
     assert run_calls == [
+        ["git", "-C", str(src), "remote", "get-url", "origin"],
+        ["git", "-C", str(src), "remote", "set-url", "origin", cli._BARE_REPO_URL],
         ["git", "-C", str(src), "fetch", "--quiet", "origin", "main"],
         ["git", "-C", str(src), "rev-parse", "origin/main"],
         ["git", "-C", str(src), "reset", "--hard", "--quiet", "origin/main"],
@@ -526,7 +528,38 @@ def test_git_update_src_stops_after_fetch_failure(monkeypatch, tmp_path):
     result = cli._git_update_src()
 
     assert result.returncode == 1
-    assert len(run_calls) == 1
+    assert run_calls == [
+        ["git", "-C", str(src), "remote", "get-url", "origin"],
+        ["git", "-C", str(src), "fetch", "--quiet", "origin", "main"],
+    ]
+
+
+def test_git_update_src_skips_set_url_when_origin_already_correct(monkeypatch, tmp_path):
+    src = tmp_path / "src"
+    monkeypatch.setattr(cli, "SRC_DIR", src)
+    run_calls = []
+
+    def fake_run(args, **kwargs):
+        run_calls.append(args)
+        if args[-3:] == ["remote", "get-url", "origin"]:
+            stdout = cli._BARE_REPO_URL + "\n"
+        elif args[-2:] == ["rev-parse", "origin/main"]:
+            stdout = "newcommit\n"
+        else:
+            stdout = ""
+        return subprocess.CompletedProcess(args, 0, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(cli.subprocess, "run", fake_run)
+    monkeypatch.setattr(
+        cli.trust,
+        "verify_commit",
+        lambda repo_dir, commit, anchor: (True, "ok"),
+    )
+
+    result = cli._git_update_src()
+
+    assert result.returncode == 0
+    assert ["git", "-C", str(src), "remote", "set-url", "origin", cli._BARE_REPO_URL] not in run_calls
 
 
 def test_run_pipx_install_advances_progress_on_known_stage_lines(monkeypatch):
