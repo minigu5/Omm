@@ -2,6 +2,8 @@
 
 `omm` is an apt/brew-style package manager for local LLMs (GGUF). It installs models into a central hub, links them into LM Studio and Ollama automatically, and can recommend a model that fits your hardware.
 
+#go to https://github.com/omm-hippo/omm
+
 ## Install
 
 ```sh
